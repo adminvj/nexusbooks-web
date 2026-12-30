@@ -6,348 +6,205 @@
   <meta name="theme-color" content="#4F46E5" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="description" content="NexusBooks – Modern offline accounting & bookkeeping" />
   <title>NexusBooks</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📘</text></svg>" />
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
       theme: {
         extend: {
           colors: {
-            primary: { 50:'#eef2ff',100:'#e0e7ff',200:'#c7d2fe',300:'#a5b4fc',400:'#818cf8',500:'#6366f1',600:'#4f46e5',700:'#4338ca',800:'#3730a3',900:'#312e81' },
+            primary: { 500:'#6366f1', 600:'#4f46e5', 700:'#4338ca' },
             income: '#059669',
             expense: '#dc2626'
-          },
-          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
+          }
         }
       }
     }
   </script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
-    * { -webkit-tap-highlight-color: transparent; }
-    body { font-family: 'Inter', system-ui, sans-serif; overscroll-behavior: none; }
-    .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
+    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+    body { font-family: 'Inter', system-ui, sans-serif; overscroll-behavior: none; margin: 0; }
+    .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 12px); }
     .card-shadow { box-shadow: 0 4px 20px -2px rgba(0,0,0,0.08); }
     .dark .card-shadow { box-shadow: 0 4px 20px -2px rgba(0,0,0,0.4); }
-    .gradient-hero {
-      background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 50%, #6366f1 100%);
-    }
-    .bottom-nav { backdrop-filter: blur(16px); background: rgba(255,255,255,0.92); }
-    .dark .bottom-nav { background: rgba(17,24,39,0.92); }
-    .slide-up { animation: slideUp 0.35s cubic-bezier(0.16,1,0.3,1); }
-    @keyframes slideUp {
-      from { transform: translateY(100%); opacity: 0; }
-      to { transform: translateY(0); opacity: 1; }
-    }
-    .fade-in { animation: fadeIn 0.3s ease; }
-    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-    input[type=number]::-webkit-inner-spin-button,
-    input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .gradient-hero { background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%); }
+    .bottom-nav { backdrop-filter: blur(16px); background: rgba(255,255,255,0.95); }
+    .dark .bottom-nav { background: rgba(17,24,39,0.95); }
+    .slide-up { animation: slideUp 0.3s cubic-bezier(0.16,1,0.3,1); }
+    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+    input, select, textarea { font-size: 16px !important; }
   </style>
 </head>
-<body class="bg-slate-50 dark:bg-gray-950 text-slate-900 dark:text-slate-100 min-h-screen transition-colors duration-300">
+<body class="bg-slate-50 dark:bg-gray-950 text-slate-900 dark:text-slate-100 min-h-screen">
 
-  <!-- App Container -->
-  <div id="app" class="max-w-lg mx-auto min-h-screen flex flex-col relative pb-24">
+<div id="app" class="max-w-lg mx-auto min-h-screen flex flex-col relative pb-24">
 
-    <!-- ========== DASHBOARD ========== -->
-    <div id="view-dashboard" class="view flex-1">
-      <header class="px-5 pt-12 pb-4">
-        <div class="flex items-center justify-between">
+  <!-- HOME -->
+  <div id="view-home" class="view flex-1">
+    <header class="px-5 pt-12 pb-4 flex justify-between items-center">
+      <div>
+        <h1 class="text-2xl font-bold">NexusBooks</h1>
+        <p class="text-sm text-slate-500">Sales & Purchase</p>
+      </div>
+      <button onclick="toggleTheme()" class="w-10 h-10 rounded-full bg-slate-200 dark:bg-gray-800 flex items-center justify-center text-lg">🌙</button>
+    </header>
+    <div class="px-5 space-y-4">
+      <div class="gradient-hero rounded-3xl p-5 text-white card-shadow">
+        <p class="text-sm opacity-80">This Month</p>
+        <div class="grid grid-cols-2 gap-4 mt-3">
           <div>
-            <h1 class="text-2xl font-bold tracking-tight">NexusBooks</h1>
-            <p class="text-sm text-slate-500 dark:text-slate-400">Your financial command center</p>
+            <p class="text-xs opacity-70">Sales</p>
+            <p id="home-sales" class="text-2xl font-bold">₹0</p>
           </div>
-          <button onclick="toggleTheme()" class="w-10 h-10 rounded-full bg-slate-200 dark:bg-gray-800 flex items-center justify-center">
-            <span id="theme-icon">🌙</span>
-          </button>
-        </div>
-      </header>
-
-      <div class="px-5 space-y-5">
-        <!-- Net Worth Card -->
-        <div class="gradient-hero rounded-3xl p-6 text-white card-shadow">
-          <p class="text-sm opacity-80 font-medium">Net Worth</p>
-          <p id="net-worth" class="text-4xl font-extrabold mt-1 tracking-tight">$0.00</p>
-          <div class="flex justify-between mt-5 pt-4 border-t border-white/20">
-            <div>
-              <p class="text-xs opacity-70">This month</p>
-              <p id="month-net" class="font-semibold text-lg">$0.00</p>
-            </div>
-            <div class="text-right">
-              <p class="text-xs opacity-70">Cash flow</p>
-              <p id="cash-flow-label" class="font-semibold text-lg">—</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- Income / Expense -->
-        <div class="grid grid-cols-2 gap-3">
-          <div class="bg-white dark:bg-gray-900 rounded-2xl p-4 card-shadow">
-            <div class="flex items-center gap-2 mb-2">
-              <div class="w-8 h-8 rounded-full bg-emerald-100 dark:bg-emerald-900/40 flex items-center justify-center text-income">↓</div>
-              <span class="text-sm text-slate-500 dark:text-slate-400">Income</span>
-            </div>
-            <p id="total-income" class="text-xl font-bold text-income">$0.00</p>
-          </div>
-          <div class="bg-white dark:bg-gray-900 rounded-2xl p-4 card-shadow">
-            <div class="flex items-center gap-2 mb-2">
-              <div class="w-8 h-8 rounded-full bg-red-100 dark:bg-red-900/40 flex items-center justify-center text-expense">↑</div>
-              <span class="text-sm text-slate-500 dark:text-slate-400">Expense</span>
-            </div>
-            <p id="total-expense" class="text-xl font-bold text-expense">$0.00</p>
-          </div>
-        </div>
-
-        <!-- Recent -->
-        <div>
-          <div class="flex items-center justify-between mb-3">
-            <h2 class="font-semibold text-lg">Recent Activity</h2>
-          </div>
-          <div id="recent-list" class="space-y-2"></div>
-        </div>
-      </div>
-    </div>
-
-    <!-- ========== ACCOUNTS ========== -->
-    <div id="view-accounts" class="view flex-1 hidden">
-      <header class="px-5 pt-12 pb-4 flex items-center justify-between">
-        <h1 class="text-2xl font-bold">Accounts</h1>
-        <button onclick="openAddAccount()" class="w-10 h-10 rounded-full bg-primary-600 text-white flex items-center justify-center text-xl font-bold">+</button>
-      </header>
-      <div id="accounts-list" class="px-5 space-y-3"></div>
-    </div>
-
-    <!-- ========== TRANSACTIONS ========== -->
-    <div id="view-transactions" class="view flex-1 hidden">
-      <header class="px-5 pt-12 pb-4 flex items-center justify-between">
-        <h1 class="text-2xl font-bold">Transactions</h1>
-        <button onclick="openAddTransaction()" class="w-10 h-10 rounded-full bg-primary-600 text-white flex items-center justify-center text-xl font-bold">+</button>
-      </header>
-      <div id="transactions-list" class="px-5 space-y-2"></div>
-    </div>
-
-    <!-- ========== REPORTS ========== -->
-    <div id="view-reports" class="view flex-1 hidden">
-      <header class="px-5 pt-12 pb-4">
-        <h1 class="text-2xl font-bold">Reports</h1>
-        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1" id="report-period"></p>
-      </header>
-      <div class="px-5 space-y-4">
-        <div class="bg-white dark:bg-gray-900 rounded-2xl p-5 card-shadow">
-          <h3 class="font-semibold mb-4">Income Statement</h3>
-          <div class="space-y-3">
-            <div class="flex justify-between">
-              <span class="text-slate-500">Total Income</span>
-              <span id="report-income" class="font-semibold text-income">$0.00</span>
-            </div>
-            <div class="flex justify-between">
-              <span class="text-slate-500">Total Expenses</span>
-              <span id="report-expense" class="font-semibold text-expense">$0.00</span>
-            </div>
-            <div class="border-t border-slate-200 dark:border-gray-700 pt-3 flex justify-between">
-              <span class="font-semibold">Net Income</span>
-              <span id="report-net" class="font-bold text-lg">$0.00</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="bg-white dark:bg-gray-900 rounded-2xl p-5 card-shadow">
-          <h3 class="font-semibold mb-3">By Category</h3>
-          <div id="category-breakdown" class="space-y-2"></div>
-        </div>
-      </div>
-    </div>
-
-    <!-- ========== SETTINGS ========== -->
-    <div id="view-settings" class="view flex-1 hidden">
-      <header class="px-5 pt-12 pb-4">
-        <h1 class="text-2xl font-bold">Settings</h1>
-      </header>
-      <div class="px-5 space-y-6">
-        <div>
-          <p class="text-xs font-semibold text-primary-600 uppercase tracking-wider mb-3">Appearance</p>
-          <div class="bg-white dark:bg-gray-900 rounded-2xl overflow-hidden card-shadow">
-            <button onclick="setTheme('system')" class="w-full flex items-center justify-between px-4 py-3.5 border-b border-slate-100 dark:border-gray-800">
-              <span>System default</span>
-              <span id="theme-system" class="text-primary-600 hidden">✓</span>
-            </button>
-            <button onclick="setTheme('light')" class="w-full flex items-center justify-between px-4 py-3.5 border-b border-slate-100 dark:border-gray-800">
-              <span>Light</span>
-              <span id="theme-light" class="text-primary-600 hidden">✓</span>
-            </button>
-            <button onclick="setTheme('dark')" class="w-full flex items-center justify-between px-4 py-3.5">
-              <span>Dark</span>
-              <span id="theme-dark" class="text-primary-600 hidden">✓</span>
-            </button>
-          </div>
-        </div>
-
-        <div>
-          <p class="text-xs font-semibold text-primary-600 uppercase tracking-wider mb-3">Data</p>
-          <div class="bg-white dark:bg-gray-900 rounded-2xl overflow-hidden card-shadow">
-            <button onclick="exportData()" class="w-full flex items-center gap-3 px-4 py-3.5 border-b border-slate-100 dark:border-gray-800">
-              <span class="text-xl">📤</span>
-              <div class="text-left">
-                <p class="font-medium">Export Data</p>
-                <p class="text-xs text-slate-500">Download JSON backup</p>
-              </div>
-            </button>
-            <button onclick="document.getElementById('import-file').click()" class="w-full flex items-center gap-3 px-4 py-3.5 border-b border-slate-100 dark:border-gray-800">
-              <span class="text-xl">📥</span>
-              <div class="text-left">
-                <p class="font-medium">Import Data</p>
-                <p class="text-xs text-slate-500">Restore from JSON</p>
-              </div>
-            </button>
-            <input type="file" id="import-file" accept=".json" class="hidden" onchange="importData(event)" />
-            <button onclick="clearAllData()" class="w-full flex items-center gap-3 px-4 py-3.5 text-expense">
-              <span class="text-xl">🗑️</span>
-              <div class="text-left">
-                <p class="font-medium">Clear All Data</p>
-                <p class="text-xs text-slate-500">This cannot be undone</p>
-              </div>
-            </button>
-          </div>
-        </div>
-
-        <div>
-          <p class="text-xs font-semibold text-primary-600 uppercase tracking-wider mb-3">About</p>
-          <div class="bg-white dark:bg-gray-900 rounded-2xl p-4 card-shadow">
-            <p class="font-semibold">NexusBooks</p>
-            <p class="text-sm text-slate-500 mt-1">Version 1.0.0 • 100% Offline • Privacy First</p>
-            <p class="text-xs text-slate-400 mt-3">All data stays on your device. No servers. No tracking.</p>
+          <div>
+            <p class="text-xs opacity-70">Purchases</p>
+            <p id="home-purchases" class="text-2xl font-bold">₹0</p>
           </div>
         </div>
       </div>
-    </div>
-
-  </div>
-
-  <!-- Bottom Navigation -->
-  <nav class="fixed bottom-0 left-0 right-0 bottom-nav border-t border-slate-200 dark:border-gray-800 safe-bottom z-40">
-    <div class="max-w-lg mx-auto flex justify-around py-2">
-      <button onclick="showView('dashboard')" class="nav-btn flex flex-col items-center gap-0.5 px-3 py-1 text-primary-600" data-view="dashboard">
-        <span class="text-xl">🏠</span>
-        <span class="text-[10px] font-medium">Home</span>
-      </button>
-      <button onclick="showView('accounts')" class="nav-btn flex flex-col items-center gap-0.5 px-3 py-1 text-slate-400" data-view="accounts">
-        <span class="text-xl">🏦</span>
-        <span class="text-[10px] font-medium">Accounts</span>
-      </button>
-      <button onclick="showView('transactions')" class="nav-btn flex flex-col items-center gap-0.5 px-3 py-1 text-slate-400" data-view="transactions">
-        <span class="text-xl">📋</span>
-        <span class="text-[10px] font-medium">Txns</span>
-      </button>
-      <button onclick="showView('reports')" class="nav-btn flex flex-col items-center gap-0.5 px-3 py-1 text-slate-400" data-view="reports">
-        <span class="text-xl">📊</span>
-        <span class="text-[10px] font-medium">Reports</span>
-      </button>
-      <button onclick="showView('settings')" class="nav-btn flex flex-col items-center gap-0.5 px-3 py-1 text-slate-400" data-view="settings">
-        <span class="text-xl">⚙️</span>
-        <span class="text-[10px] font-medium">Settings</span>
-      </button>
-    </div>
-  </nav>
-
-  <!-- ========== ADD TRANSACTION MODAL ========== -->
-  <div id="modal-transaction" class="fixed inset-0 z-50 hidden">
-    <div class="absolute inset-0 bg-black/50" onclick="closeModal('transaction')"></div>
-    <div class="absolute bottom-0 left-0 right-0 bg-white dark:bg-gray-900 rounded-t-3xl p-6 max-h-[90vh] overflow-y-auto slide-up safe-bottom">
-      <div class="flex items-center justify-between mb-5">
-        <h2 class="text-xl font-bold">Add Transaction</h2>
-        <button onclick="closeModal('transaction')" class="text-2xl text-slate-400">×</button>
+      <div class="grid grid-cols-2 gap-3">
+        <button onclick="openAddSale()" class="bg-emerald-500 text-white rounded-2xl p-4 font-semibold text-center card-shadow">+ Sale</button>
+        <button onclick="openAddPurchase()" class="bg-red-500 text-white rounded-2xl p-4 font-semibold text-center card-shadow">+ Purchase</button>
       </div>
-
-      <!-- Type tabs -->
-      <div class="flex gap-2 mb-5">
-        <button onclick="setTxnType('income')" id="btn-type-income" class="flex-1 py-2.5 rounded-xl font-medium bg-emerald-100 text-income dark:bg-emerald-900/40">Income</button>
-        <button onclick="setTxnType('expense')" id="btn-type-expense" class="flex-1 py-2.5 rounded-xl font-medium bg-slate-100 dark:bg-gray-800 text-slate-500">Expense</button>
-        <button onclick="setTxnType('transfer')" id="btn-type-transfer" class="flex-1 py-2.5 rounded-xl font-medium bg-slate-100 dark:bg-gray-800 text-slate-500">Transfer</button>
-      </div>
-
-      <div class="space-y-4">
-        <div>
-          <label class="text-sm font-medium text-slate-500 mb-1 block">Amount</label>
-          <div class="relative">
-            <span class="absolute left-4 top-1/2 -translate-y-1/2 text-2xl font-bold text-slate-400">$</span>
-            <input type="number" id="txn-amount" inputmode="decimal" step="0.01" placeholder="0.00"
-              class="w-full pl-10 pr-4 py-4 text-3xl font-bold bg-slate-100 dark:bg-gray-800 rounded-2xl outline-none focus:ring-2 focus:ring-primary-500" />
-          </div>
-        </div>
-
-        <div>
-          <label class="text-sm font-medium text-slate-500 mb-1 block">Note / Description</label>
-          <input type="text" id="txn-note" placeholder="e.g. Salary, Groceries, Rent..."
-            class="w-full px-4 py-3 bg-slate-100 dark:bg-gray-800 rounded-xl outline-none focus:ring-2 focus:ring-primary-500" />
-        </div>
-
-        <div>
-          <label class="text-sm font-medium text-slate-500 mb-1 block">Category</label>
-          <select id="txn-category" class="w-full px-4 py-3 bg-slate-100 dark:bg-gray-800 rounded-xl outline-none"></select>
-        </div>
-
-        <div>
-          <label class="text-sm font-medium text-slate-500 mb-1 block">Account</label>
-          <select id="txn-account" class="w-full px-4 py-3 bg-slate-100 dark:bg-gray-800 rounded-xl outline-none"></select>
-        </div>
-
-        <div id="to-account-wrap" class="hidden">
-          <label class="text-sm font-medium text-slate-500 mb-1 block">To Account</label>
-          <select id="txn-to-account" class="w-full px-4 py-3 bg-slate-100 dark:bg-gray-800 rounded-xl outline-none"></select>
-        </div>
-
-        <div>
-          <label class="text-sm font-medium text-slate-500 mb-1 block">Date</label>
-          <input type="date" id="txn-date" class="w-full px-4 py-3 bg-slate-100 dark:bg-gray-800 rounded-xl outline-none" />
-        </div>
-
-        <button onclick="saveTransaction()" class="w-full py-4 bg-primary-600 hover:bg-primary-700 text-white font-semibold rounded-2xl text-lg transition">
-          Save Transaction
-        </button>
+      <div>
+        <h2 class="font-semibold mb-2">Recent</h2>
+        <div id="home-recent" class="space-y-2"></div>
       </div>
     </div>
   </div>
 
-  <!-- ========== ADD ACCOUNT MODAL ========== -->
-  <div id="modal-account" class="fixed inset-0 z-50 hidden">
-    <div class="absolute inset-0 bg-black/50" onclick="closeModal('account')"></div>
-    <div class="absolute bottom-0 left-0 right-0 bg-white dark:bg-gray-900 rounded-t-3xl p-6 slide-up safe-bottom">
-      <div class="flex items-center justify-between mb-5">
-        <h2 class="text-xl font-bold">Add Account</h2>
-        <button onclick="closeModal('account')" class="text-2xl text-slate-400">×</button>
-      </div>
-      <div class="space-y-4">
-        <div>
-          <label class="text-sm font-medium text-slate-500 mb-1 block">Account Name</label>
-          <input type="text" id="acc-name" placeholder="e.g. Cash, Bank, Credit Card"
-            class="w-full px-4 py-3 bg-slate-100 dark:bg-gray-800 rounded-xl outline-none focus:ring-2 focus:ring-primary-500" />
-        </div>
-        <div>
-          <label class="text-sm font-medium text-slate-500 mb-1 block">Type</label>
-          <select id="acc-type" class="w-full px-4 py-3 bg-slate-100 dark:bg-gray-800 rounded-xl outline-none">
-            <option value="ASSET">Asset (Bank, Cash, Wallet)</option>
-            <option value="LIABILITY">Liability (Credit Card, Loan)</option>
-            <option value="EQUITY">Equity</option>
-          </select>
-        </div>
-        <div>
-          <label class="text-sm font-medium text-slate-500 mb-1 block">Opening Balance</label>
-          <input type="number" id="acc-balance" inputmode="decimal" step="0.01" placeholder="0.00"
-            class="w-full px-4 py-3 bg-slate-100 dark:bg-gray-800 rounded-xl outline-none focus:ring-2 focus:ring-primary-500" />
-        </div>
-        <button onclick="saveAccount()" class="w-full py-4 bg-primary-600 hover:bg-primary-700 text-white font-semibold rounded-2xl text-lg">
-          Create Account
-        </button>
+  <!-- PARTIES -->
+  <div id="view-parties" class="view flex-1 hidden">
+    <header class="px-5 pt-12 pb-4 flex justify-between items-center">
+      <h1 class="text-2xl font-bold">Parties</h1>
+      <button onclick="openAddParty()" class="w-10 h-10 rounded-full bg-primary-600 text-white flex items-center justify-center text-xl font-bold">+</button>
+    </header>
+    <div class="px-5 mb-3 flex gap-2">
+      <button onclick="filterParties('all')" id="pf-all" class="px-4 py-1.5 rounded-full text-sm font-medium bg-primary-600 text-white">All</button>
+      <button onclick="filterParties('customer')" id="pf-customer" class="px-4 py-1.5 rounded-full text-sm font-medium bg-slate-200 dark:bg-gray-800">Customers</button>
+      <button onclick="filterParties('supplier')" id="pf-supplier" class="px-4 py-1.5 rounded-full text-sm font-medium bg-slate-200 dark:bg-gray-800">Suppliers</button>
+    </div>
+    <div id="parties-list" class="px-5 space-y-2"></div>
+  </div>
+
+  <!-- SALES -->
+  <div id="view-sales" class="view flex-1 hidden">
+    <header class="px-5 pt-12 pb-4 flex justify-between items-center">
+      <h1 class="text-2xl font-bold">Sales</h1>
+      <button onclick="openAddSale()" class="w-10 h-10 rounded-full bg-emerald-500 text-white flex items-center justify-center text-xl font-bold">+</button>
+    </header>
+    <div id="sales-list" class="px-5 space-y-2"></div>
+  </div>
+
+  <!-- PURCHASES -->
+  <div id="view-purchases" class="view flex-1 hidden">
+    <header class="px-5 pt-12 pb-4 flex justify-between items-center">
+      <h1 class="text-2xl font-bold">Purchases</h1>
+      <button onclick="openAddPurchase()" class="w-10 h-10 rounded-full bg-red-500 text-white flex items-center justify-center text-xl font-bold">+</button>
+    </header>
+    <div id="purchases-list" class="px-5 space-y-2"></div>
+  </div>
+
+  <!-- MORE -->
+  <div id="view-more" class="view flex-1 hidden">
+    <header class="px-5 pt-12 pb-4"><h1 class="text-2xl font-bold">More</h1></header>
+    <div class="px-5 space-y-3">
+      <button onclick="exportData()" class="w-full bg-white dark:bg-gray-900 rounded-2xl p-4 flex items-center gap-3 card-shadow text-left">
+        <span class="text-2xl">📤</span>
+        <div><p class="font-semibold">Export Data</p><p class="text-xs text-slate-500">Download backup</p></div>
+      </button>
+      <button onclick="document.getElementById('import-file').click()" class="w-full bg-white dark:bg-gray-900 rounded-2xl p-4 flex items-center gap-3 card-shadow text-left">
+        <span class="text-2xl">📥</span>
+        <div><p class="font-semibold">Import Data</p><p class="text-xs text-slate-500">Restore backup</p></div>
+      </button>
+      <input type="file" id="import-file" accept=".json" class="hidden" onchange="importData(event)" />
+      <button onclick="clearAllData()" class="w-full bg-white dark:bg-gray-900 rounded-2xl p-4 flex items-center gap-3 card-shadow text-left text-expense">
+        <span class="text-2xl">🗑️</span>
+        <div><p class="font-semibold">Clear All Data</p><p class="text-xs text-slate-500">Delete everything</p></div>
+      </button>
+      <div class="bg-white dark:bg-gray-900 rounded-2xl p-4 card-shadow">
+        <p class="font-semibold">NexusBooks</p>
+        <p class="text-sm text-slate-500 mt-1">Sales & Purchase • Offline</p>
       </div>
     </div>
   </div>
+</div>
 
-  <script src="app.js"></script>
+<!-- Bottom Nav -->
+<nav class="fixed bottom-0 left-0 right-0 bottom-nav border-t border-slate-200 dark:border-gray-800 safe-bottom z-40">
+  <div class="max-w-lg mx-auto flex justify-around py-2">
+    <button onclick="showView('home')" class="nav-btn flex flex-col items-center gap-0.5 px-3 py-1 text-primary-600" data-view="home"><span class="text-xl">🏠</span><span class="text-[10px] font-medium">Home</span></button>
+    <button onclick="showView('parties')" class="nav-btn flex flex-col items-center gap-0.5 px-3 py-1 text-slate-400" data-view="parties"><span class="text-xl">👥</span><span class="text-[10px] font-medium">Parties</span></button>
+    <button onclick="showView('sales')" class="nav-btn flex flex-col items-center gap-0.5 px-3 py-1 text-slate-400" data-view="sales"><span class="text-xl">🧾</span><span class="text-[10px] font-medium">Sales</span></button>
+    <button onclick="showView('purchases')" class="nav-btn flex flex-col items-center gap-0.5 px-3 py-1 text-slate-400" data-view="purchases"><span class="text-xl">🛒</span><span class="text-[10px] font-medium">Purchase</span></button>
+    <button onclick="showView('more')" class="nav-btn flex flex-col items-center gap-0.5 px-3 py-1 text-slate-400" data-view="more"><span class="text-xl">☰</span><span class="text-[10px] font-medium">More</span></button>
+  </div>
+</nav>
+
+<!-- Sale Modal -->
+<div id="modal-sale" class="fixed inset-0 z-50 hidden">
+  <div class="absolute inset-0 bg-black/50" onclick="closeModal('sale')"></div>
+  <div class="absolute bottom-0 left-0 right-0 bg-white dark:bg-gray-900 rounded-t-3xl p-5 max-h-[90vh] overflow-y-auto slide-up safe-bottom">
+    <div class="flex justify-between items-center mb-4"><h2 class="text-xl font-bold">New Sale</h2><button onclick="closeModal('sale')" class="text-2xl text-slate-400">×</button></div>
+    <div class="space-y-3">
+      <div><label class="text-sm text-slate-500">Customer *</label><select id="sale-party" class="w-full mt-1 px-4 py-3 bg-slate-100 dark:bg-gray-800 rounded-xl"></select></div>
+      <div><label class="text-sm text-slate-500">Amount *</label><input type="number" id="sale-amount" inputmode="decimal" placeholder="0.00" class="w-full mt-1 px-4 py-3 bg-slate-100 dark:bg-gray-800 rounded-xl text-xl font-bold" /></div>
+      <div><label class="text-sm text-slate-500">Note</label><input type="text" id="sale-note" placeholder="Optional" class="w-full mt-1 px-4 py-3 bg-slate-100 dark:bg-gray-800 rounded-xl" /></div>
+      <div><label class="text-sm text-slate-500">Date</label><input type="date" id="sale-date" class="w-full mt-1 px-4 py-3 bg-slate-100 dark:bg-gray-800 rounded-xl" /></div>
+      <button onclick="saveSale()" class="w-full py-3.5 bg-emerald-500 text-white font-semibold rounded-2xl text-lg mt-2">Save & Generate Bill PDF</button>
+    </div>
+  </div>
+</div>
+
+<!-- Purchase Modal -->
+<div id="modal-purchase" class="fixed inset-0 z-50 hidden">
+  <div class="absolute inset-0 bg-black/50" onclick="closeModal('purchase')"></div>
+  <div class="absolute bottom-0 left-0 right-0 bg-white dark:bg-gray-900 rounded-t-3xl p-5 max-h-[90vh] overflow-y-auto slide-up safe-bottom">
+    <div class="flex justify-between items-center mb-4"><h2 class="text-xl font-bold">New Purchase</h2><button onclick="closeModal('purchase')" class="text-2xl text-slate-400">×</button></div>
+    <div class="space-y-3">
+      <div><label class="text-sm text-slate-500">Supplier *</label><select id="purchase-party" class="w-full mt-1 px-4 py-3 bg-slate-100 dark:bg-gray-800 rounded-xl"></select></div>
+      <div><label class="text-sm text-slate-500">Amount *</label><input type="number" id="purchase-amount" inputmode="decimal" placeholder="0.00" class="w-full mt-1 px-4 py-3 bg-slate-100 dark:bg-gray-800 rounded-xl text-xl font-bold" /></div>
+      <div><label class="text-sm text-slate-500">Note</label><input type="text" id="purchase-note" placeholder="Optional" class="w-full mt-1 px-4 py-3 bg-slate-100 dark:bg-gray-800 rounded-xl" /></div>
+      <div><label class="text-sm text-slate-500">Date</label><input type="date" id="purchase-date" class="w-full mt-1 px-4 py-3 bg-slate-100 dark:bg-gray-800 rounded-xl" /></div>
+      <button onclick="savePurchase()" class="w-full py-3.5 bg-red-500 text-white font-semibold rounded-2xl text-lg mt-2">Save & Generate Bill PDF</button>
+    </div>
+  </div>
+</div>
+
+<!-- Party Modal -->
+<div id="modal-party" class="fixed inset-0 z-50 hidden">
+  <div class="absolute inset-0 bg-black/50" onclick="closeModal('party')"></div>
+  <div class="absolute bottom-0 left-0 right-0 bg-white dark:bg-gray-900 rounded-t-3xl p-5 slide-up safe-bottom">
+    <div class="flex justify-between items-center mb-4"><h2 class="text-xl font-bold">Add Party</h2><button onclick="closeModal('party')" class="text-2xl text-slate-400">×</button></div>
+    <div class="space-y-3">
+      <div><label class="text-sm text-slate-500">Name *</label><input type="text" id="party-name" placeholder="Name" class="w-full mt-1 px-4 py-3 bg-slate-100 dark:bg-gray-800 rounded-xl" /></div>
+      <div><label class="text-sm text-slate-500">Type</label><select id="party-type" class="w-full mt-1 px-4 py-3 bg-slate-100 dark:bg-gray-800 rounded-xl"><option value="customer">Customer</option><option value="supplier">Supplier</option></select></div>
+      <div><label class="text-sm text-slate-500">Phone</label><input type="tel" id="party-phone" placeholder="Optional" class="w-full mt-1 px-4 py-3 bg-slate-100 dark:bg-gray-800 rounded-xl" /></div>
+      <button onclick="saveParty()" class="w-full py-3.5 bg-primary-600 text-white font-semibold rounded-2xl text-lg mt-2">Save Party</button>
+    </div>
+  </div>
+</div>
+
+<!-- Party Detail Modal -->
+<div id="modal-party-detail" class="fixed inset-0 z-50 hidden">
+  <div class="absolute inset-0 bg-black/50" onclick="closeModal('party-detail')"></div>
+  <div class="absolute bottom-0 left-0 right-0 bg-white dark:bg-gray-900 rounded-t-3xl p-5 max-h-[85vh] overflow-y-auto slide-up safe-bottom">
+    <div class="flex justify-between items-center mb-4"><h2 id="pd-name" class="text-xl font-bold"></h2><button onclick="closeModal('party-detail')" class="text-2xl text-slate-400">×</button></div>
+    <p id="pd-type" class="text-sm text-slate-500 mb-4"></p>
+    <div class="grid grid-cols-2 gap-3 mb-4">
+      <div class="bg-slate-100 dark:bg-gray-800 rounded-xl p-3 text-center"><p class="text-xs text-slate-500">Total Sale</p><p id="pd-sale" class="font-bold text-income text-lg">₹0</p></div>
+      <div class="bg-slate-100 dark:bg-gray-800 rounded-xl p-3 text-center"><p class="text-xs text-slate-500">Total Purchase</p><p id="pd-purchase" class="font-bold text-expense text-lg">₹0</p></div>
+    </div>
+    <button onclick="generateStatementPDF()" class="w-full py-3 bg-primary-600 text-white font-semibold rounded-2xl mb-4">📄 Statement PDF</button>
+    <h3 class="font-semibold mb-2">Transactions</h3>
+    <div id="pd-txns" class="space-y-2"></div>
+  </div>
+</div>
+
+<script src="app.js"></script>
 </body>
 </html>
