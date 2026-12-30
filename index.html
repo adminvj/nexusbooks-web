@@ -205,6 +205,66 @@
   </div>
 </div>
 
-<script src="app.js"></script>
-</body>
-</html>
+<script>
+const STORAGE_KEY = 'nexusbooks_sp_v1';
+
+function loadData() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (raw) { try { return JSON.parse(raw); } catch(e) {} }
+  const data = { parties: [], sales: [], purchases: [], settings: { theme: 'system', currency: 'INR', businessName: 'My Business' }, nextId: { party: 1, sale: 1, purchase: 1 } };
+  saveData(data);
+  return data;
+}
+function saveData(data) { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
+
+let DB = loadData();
+let currentPartyFilter = 'all';
+let selectedPartyId = null;
+
+function money(amount) {
+  return new Intl.NumberFormat('en-IN', { style: 'currency', currency: DB.settings.currency || 'INR', maximumFractionDigits: 2 }).format(Number(amount) || 0);
+}
+function formatDate(ts) {
+  return new Date(ts).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+function uid(type) {
+  const id = DB.nextId[type]++;
+  saveData(DB);
+  return id;
+}
+function startOfMonth() {
+  const d = new Date(); d.setDate(1); d.setHours(0,0,0,0); return d.getTime();
+}
+function applyTheme() {
+  const mode = DB.settings.theme || 'system';
+  const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  document.documentElement.classList.toggle('dark', mode === 'dark' || (mode === 'system' && prefersDark));
+}
+function toggleTheme() {
+  const isDark = document.documentElement.classList.contains('dark');
+  DB.settings.theme = isDark ? 'light' : 'dark';
+  saveData(DB); applyTheme();
+}
+function showView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.add('hidden'));
+  document.getElementById('view-' + name).classList.remove('hidden');
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    const active = btn.dataset.view === name;
+    btn.classList.toggle('text-primary-600', active);
+    btn.classList.toggle('text-slate-400', !active);
+  });
+  if (name === 'home') renderHome();
+  if (name === 'parties') renderParties();
+  if (name === 'sales') renderSales();
+  if (name === 'purchases') renderPurchases();
+}
+function renderHome() {
+  const start = startOfMonth();
+  const monthSales = DB.sales.filter(s => s.date >= start).reduce((sum, s) => sum + s.amount, 0);
+  const monthPurchases = DB.purchases.filter(p => p.date >= start).reduce((sum, p) => sum + p.amount, 0);
+  document.getElementById('home-sales').textContent = money(monthSales);
+  document.getElementById('home-purchases').textContent = money(monthPurchases);
+  const recent = [...DB.sales.map(s => ({...s, kind: 'sale'})), ...DB.purchases.map(p => ({...p, kind: 'purchase'}))].sort((a,b) => b.date - a.date).slice(0, 8);
+  const list = document.getElementById('home-recent');
+  if (recent.length === 0) {
+    list.innerHTML = '<div class="bg-white dark:bg-gray-900 rounded-2xl p-6 text-center text-slate-400 card-shadow">No
